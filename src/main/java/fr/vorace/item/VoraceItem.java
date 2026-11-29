@@ -170,6 +170,8 @@ public final class VoraceItem extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new EcouteurMenus(this), this);
         Bukkit.getPluginManager().registerEvents(accessoires, this);
         Bukkit.getScheduler().runTaskTimer(this, () -> { for (Player p : Bukkit.getOnlinePlayers()) equipement.appliquerAttributs(p); }, 10L, 10L);
+        // la flèche dans l'arc bandé est celle que le joueur va tirer (variantes d'encoche des arcs en 3D)
+        Bukkit.getScheduler().runTaskTimer(this, new fr.vorace.item.equipement.ArcsEncoches(this), 20L, 5L);
 
         Commande commande = new Commande(this);
         var c = getCommand("vitem");

@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.16.1 (novembre 2026) : la flèche qu'on va tirer se voit dans l'arc
+
+- **Flèche encochée** : `apparence.encoche: <texture>` d'une munition. Les arcs 3D qui se bandent ont, pour chaque
+  munition, une variante de chaque cran de tension avec la flèche de cette munition (sélection sur la chaîne 0 de
+  custom_model_data) ; sans munition connue, la flèche par défaut.
+- `ArcsEncoches` (tous les 5 tics) : sur un arc 3D en main, inscrit la munition qui partira (main secondaire, main, puis
+  l'inventaire, dans l'ordre du jeu). Rien n'est changé pendant que l'arc est bandé.
+
 ## 0.16.0 (novembre 2026) : capes portées dans le dos
 
 - **Cape portée** : `apparence.cape: <chemin>` désigne le modèle de la cape vue dans le dos (ressources/modeles/<chemin>.json,

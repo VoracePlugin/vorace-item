@@ -164,7 +164,7 @@ public final class GenerateurPack {
                 simple.addProperty("type", "minecraft:model");
                 simple.addProperty("model", NS + ":item/objet/" + m.id());
                 JsonObject repos = arc ? arcQuiSeBande(m, simple, textures, sortie, problemes)
-                    : arc3d ? arc3dQuiSeBande(m, simple, modeles, textures, sortie, problemes) : simple;
+                    : arc3d ? arc3dQuiSeBande(m, simple, modeles, textures, sortie, problemes, encoches(c)) : simple;
                 // modèle 3D avec une version « _gauche » (gantelet retourné) : elle sert dans la main gauche
                 if (m.apparence().modele() != null && Files.isRegularFile(modeles.resolve(m.apparence().modele() + "_gauche.json"))) {
                     JsonObject g = lire(modeles.resolve(m.apparence().modele() + "_gauche.json"));
@@ -524,27 +524,67 @@ public final class GenerateurPack {
      * Définition d'un arc en 3D qui se bande : ses trois modèles de tension (ressources/modeles/&lt;modele&gt;_tension_0,
      * _1, _2), avec les mêmes réglages d'affichage que l'arc au repos.
      */
-    private static JsonObject arc3dQuiSeBande(ModeleObjet m, JsonObject repos, Path modeles, Path textures, Map<String, byte[]> sortie, List<String> problemes) {
+    private static JsonObject arc3dQuiSeBande(ModeleObjet m, JsonObject repos, Path modeles, Path textures, Map<String, byte[]> sortie, List<String> problemes,
+                                              Map<String, String> encoches) {
         JsonObject[] tension = new JsonObject[3];
+        JsonObject[] bruts = new JsonObject[3];
         for (int i = 0; i < 3; i++) {
             JsonObject mod = lire(modeles.resolve(m.apparence().modele() + "_tension_" + i + ".json"));
             if (mod == null) {
                 problemes.add(m.id() + " : modèle de tension introuvable ou illisible (ressources/modeles/" + m.apparence().modele() + "_tension_" + i + ".json)");
                 return repos;
             }
-            relierTextures(mod, textures, sortie, problemes, m.id());
             if (m.apparence().affichage() != null) {
                 JsonObject display = mod.has("display") && mod.get("display").isJsonObject() ? mod.getAsJsonObject("display") : new JsonObject();
                 for (Map.Entry<String, JsonElement> e : m.apparence().affichage().entrySet()) display.add(e.getKey(), e.getValue().deepCopy());
                 mod.add("display", display);
             }
+            bruts[i] = mod.deepCopy();
+            relierTextures(mod, textures, sortie, problemes, m.id());
             String chemin = "objet/" + m.id() + "_tension_" + i;
             sortie.put("assets/" + NS + "/models/item/" + chemin + ".json", octets(mod));
             tension[i] = new JsonObject();
             tension[i].addProperty("type", "minecraft:model");
             tension[i].addProperty("model", NS + ":item/" + chemin);
         }
-        return tension(tension, repos);
+        JsonObject parDefaut = tension(tension, repos);
+        // La flèche encochée (texture « fleche » des modèles de tension) devient celle que le joueur va tirer : une variante
+        // des trois tensions par munition qui a une « encoche », choisie par la chaîne 0 de custom_model_data (posée par
+        // ArcsEncoches sur l'arc en main).
+        boolean aFleche = bruts[0].has("textures") && bruts[0].getAsJsonObject("textures").has("fleche");
+        if (!aFleche || encoches.isEmpty()) return parDefaut;
+        JsonArray cas = new JsonArray();
+        for (Map.Entry<String, String> enc : encoches.entrySet()) {
+            JsonObject[] t = new JsonObject[3];
+            for (int i = 0; i < 3; i++) {
+                JsonObject mod = bruts[i].deepCopy();
+                mod.getAsJsonObject("textures").addProperty("fleche", enc.getValue());
+                relierTextures(mod, textures, sortie, problemes, m.id());
+                String chemin = "objet/" + m.id() + "_tension_" + i + "__" + enc.getKey();
+                sortie.put("assets/" + NS + "/models/item/" + chemin + ".json", octets(mod));
+                t[i] = new JsonObject();
+                t[i].addProperty("type", "minecraft:model");
+                t[i].addProperty("model", NS + ":item/" + chemin);
+            }
+            JsonObject un = new JsonObject();
+            un.addProperty("when", enc.getKey());
+            un.add("model", tension(t, repos));
+            cas.add(un);
+        }
+        JsonObject choix = new JsonObject();
+        choix.addProperty("type", "minecraft:select");
+        choix.addProperty("property", "minecraft:custom_model_data");
+        choix.addProperty("index", 0);
+        choix.add("cases", cas);
+        choix.add("fallback", parDefaut);
+        return choix;
+    }
+
+    /** Munitions qui ont une « encoche » (texture de la flèche dans l'arc bandé) : identifiant → texture. */
+    static Map<String, String> encoches(Catalogue c) {
+        Map<String, String> r = new java.util.LinkedHashMap<>();
+        for (ModeleObjet x : c.modeles()) if (x.apparence() != null && x.apparence().encoche() != null) r.put(x.id(), x.apparence().encoche());
+        return r;
     }
 
     /** Tir d'un arc : au repos « repos », en main tirée les trois tensions selon la durée du tir, tendu sur le pantin. */
