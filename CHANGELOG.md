@@ -1,5 +1,12 @@
 # Journal des changements
 
+
+## 0.16.2
+
+- **Grimoire ouvert** : un modèle 3D peut avoir une version `<modele>_ouvert.json`. Elle sert en main (première et
+  troisième personne) quand le drapeau 6 de `custom_model_data` est levé (`GenerateurPack.OUVERT`) ; l'icône et l'objet
+  posé restent fermés. Matsuri Cœur lève ce drapeau en mode combat. Retour du test du 2 déc. : « le grimoire devrait
+  s'ouvrir quand on passe en mode combat ».
 ## 0.16.1 (novembre 2026) : la flèche qu'on va tirer se voit dans l'arc
 
 - **Flèche encochée** : `apparence.encoche: <texture>` d'une munition. Les arcs 3D qui se bandent ont, pour chaque
