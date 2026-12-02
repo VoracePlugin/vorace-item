@@ -181,6 +181,28 @@ public final class GenerateurPack {
                         repos = mainGauche(repos, NS + ":item/objet/" + m.id() + "_gauche");
                     }
                 }
+                // modèle 3D avec une version « _ouvert » (grimoire ouvert en mode combat) : drapeau 6 de custom_model_data,
+                // levé par le plugin de combat ; en main seulement (l'icône et l'objet posé restent fermés)
+                if (m.apparence().modele() != null && Files.isRegularFile(modeles.resolve(m.apparence().modele() + "_ouvert.json"))) {
+                    JsonObject o = lire(modeles.resolve(m.apparence().modele() + "_ouvert.json"));
+                    if (o == null) {
+                        problemes.add(m.id() + " : modèle ouvert illisible (ressources/modeles/" + m.apparence().modele() + "_ouvert.json)");
+                    } else {
+                        relierTextures(o, textures, sortie, problemes, m.id());
+                        sortie.put("assets/" + NS + "/models/item/objet/" + m.id() + "_ouvert.json", octets(o));
+                        JsonObject ouvert = new JsonObject();
+                        ouvert.addProperty("type", "minecraft:model");
+                        ouvert.addProperty("model", NS + ":item/objet/" + m.id() + "_ouvert");
+                        JsonObject si = new JsonObject();
+                        si.addProperty("type", "minecraft:condition");
+                        si.addProperty("property", "minecraft:custom_model_data");
+                        si.addProperty("index", OUVERT);
+                        si.add("on_true", selonContexte(ouvert, repos.deepCopy(), "firstperson_righthand", "firstperson_lefthand",
+                            "thirdperson_righthand", "thirdperson_lefthand"));
+                        si.add("on_false", repos);
+                        repos = si;
+                    }
+                }
                 // arme par paire (armes de poing) : à la première personne, le bras du joueur avec (Vorace)
                 if (m.type().parPaire() && m.apparence().modele() != null) repos = avecBras(repos);
                 // modèle 3D avec une texture : la texture sert d'icône dans l'inventaire (casque en 3D, dessin à plat)
@@ -372,6 +394,9 @@ public final class GenerateurPack {
      * l'inventaire, mais plus dans la main du corps invisible du joueur en F5, où c'est le pantin qui le tient). Le drapeau
      * 5, « tendu », est lu par les arcs seulement (arcQuiSeBande).
      */
+    /** Drapeau de custom_model_data d'un objet « ouvert » (grimoire en mode combat) : voir VoraceItemAPI#ouvrir. */
+    public static final int OUVERT = 6;
+
     static JsonObject drapeaux(JsonObject normal) {
         JsonObject vide = new JsonObject();
         vide.addProperty("type", "minecraft:empty");
