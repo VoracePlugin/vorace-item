@@ -444,6 +444,7 @@ public final class GenerateurPack {
 
     /** Modèle du bras droit tenu, fourni par Vorace (1.4.5) ; ses carrés : 224 (bras large), 192 (bras fin). */
     static final String BRAS_TENU = "vorace:pantin_bras/tenu_droit";
+    static final String BRAS_TENU_GAUCHE = "vorace:pantin_bras/tenu_gauche";
     static final int PIXELS_BRAS = 224, PIXELS_BRAS_FIN = 192;
 
     /**
@@ -452,19 +453,30 @@ public final class GenerateurPack {
      * copie envoyée au joueur (son skin ; drapeau 2 : bras fin). Sans couleurs, teinte de peau par défaut.
      */
     static JsonObject avecBras(JsonObject arme) {
+        // un gant par main (7 déc.) : le bras droit avec le gant de la main droite, le bras gauche (Vorace 1.23.1) avec
+        // celui de la main gauche
+        JsonObject droite = selonContexte(composite(arme, bras(BRAS_TENU)), arme, "firstperson_righthand");
+        return selonContexte(composite(arme, bras(BRAS_TENU_GAUCHE)), droite, "firstperson_lefthand");
+    }
+
+    private static JsonObject bras(String modele) {
         JsonObject bras = new JsonObject();
         bras.addProperty("type", "minecraft:condition");
         bras.addProperty("property", "minecraft:custom_model_data");
         bras.addProperty("index", 2);
-        bras.add("on_true", brasTeinte(BRAS_TENU + "_fin", PIXELS_BRAS_FIN));
-        bras.add("on_false", brasTeinte(BRAS_TENU, PIXELS_BRAS));
+        bras.add("on_true", brasTeinte(modele + "_fin", PIXELS_BRAS_FIN));
+        bras.add("on_false", brasTeinte(modele, PIXELS_BRAS));
+        return bras;
+    }
+
+    private static JsonObject composite(JsonObject arme, JsonObject bras) {
         JsonArray couches = new JsonArray();
         couches.add(arme.deepCopy());
         couches.add(bras);
         JsonObject composite = new JsonObject();
         composite.addProperty("type", "minecraft:composite");
         composite.add("models", couches);
-        return selonContexte(composite, arme, "firstperson_righthand");
+        return composite;
     }
 
     private static JsonObject brasTeinte(String modele, int pixels) {
